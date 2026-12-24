@@ -1,0 +1,26 @@
+{
+  "name": "日记 Journal",
+  "short_name": "日记",
+  "description": "Apple Journal 风格个人日记与足迹回顾 PWA — Google Drive 云端主库 + 本地 IndexedDB 极速缓存",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f2f1f7",
+  "theme_color": "#5b5ce6",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

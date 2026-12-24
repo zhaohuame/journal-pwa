@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <title>日记 Journal — 个人日记与足迹 PWA</title>
+  <meta name="description" content="Apple Journal 风格个人日记 PWA：Google Drive 云端主库 + 本地 IndexedDB 极速缓存" />
+  <meta name="theme-color" content="#5b5ce6" id="themeColorMeta" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="日记" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="stage">
+    <!-- Desktop Studio Chrome -->
+    <header class="studio-bar" aria-label="桌面控制栏">
+      <div class="studio-brand">
+        <div class="studio-dot" aria-hidden="true">
+          <img src="./icons/icon-192.png" alt="" width="26" height="26" />
+        </div>
+        <div>
+          <div class="studio-title">日记 Journal · PWA</div>
+          <div class="studio-subtitle" id="studioSubtitle">IndexedDB 离线缓存 · 支持 9,773+ 条秒开浏览</div>
+        </div>
+      </div>
+      <div class="studio-actions">
+        <button class="studio-pill active" id="navFeedBtn" type="button">主时间线</button>
+        <button class="studio-pill" id="navSuggBtn" type="button">写作灵感</button>
+        <button class="studio-pill" id="navSearchBtn" type="button">搜索筛选</button>
+        <button class="studio-pill" id="navInsightBtn" type="button">回顾统计</button>
+        <button class="studio-pill" id="navSyncBtn" type="button">数据同步</button>
+        <button class="theme-switch" id="outerThemeBtn" type="button" aria-label="切换浅色或深色模式">
+          <span id="outerThemeIcon"></span>
+          <span id="outerThemeLabel">深色</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Realistic Mobile Frame (full-bleed responsive on mobile) -->
+    <main class="phone-frame" aria-label="应用主视图">
+      <div class="phone-screen" id="phoneScreen">
+        <!-- Status Bar -->
+        <div class="status-bar">
+          <span id="statusClock">14:35</span>
+          <div class="dynamic-island" aria-hidden="true">
+            <div class="island-lens"></div>
+          </div>
+          <div class="status-icons" aria-hidden="true">
+            <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor">
+              <rect x="0" y="7" width="2.8" height="4" rx="1"/>
+              <rect x="4.2" y="5" width="2.8" height="6" rx="1"/>
+              <rect x="8.4" y="2.5" width="2.8" height="8.5" rx="1"/>
+              <rect x="12.6" y="0" width="2.8" height="11" rx="1"/>
+            </svg>
+            <svg width="15" height="11" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <path d="M2 6a15 15 0 0 1 20 0"/>
+              <path d="M6 10.5a9.5 9.5 0 0 1 12 0"/>
+              <circle cx="12" cy="15" r="1.4" fill="currentColor" stroke="none"/>
+            </svg>
+            <svg width="22" height="11" viewBox="0 0 25 12" fill="none">
+              <rect x="0.7" y="0.7" width="20.6" height="10.6" rx="3" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.2"/>
+              <rect x="2.4" y="2.4" width="14.5" height="7.2" rx="1.6" fill="currentColor"/>
+              <path d="M23 4v4a1.6 1.6 0 0 0 0-4Z" fill="currentColor" fill-opacity="0.5"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Toast -->
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+        <!-- 1. Main Feed View -->
+        <div class="screen-scroll" id="feedScroll">
+          <div class="journal-header">
+            <div class="header-top">
+              <div class="journal-title-wrap">
+                <h1 class="journal-title">日记</h1>
+                <span class="journal-en">Journal</span>
+              </div>
+              <div class="header-btns">
+                <button class="icon-btn" id="openSearchBtn" type="button" title="搜索与筛选" aria-label="搜索与筛选">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <path d="m20 20-3.5-3.5"></path>
+                  </svg>
+                </button>
+                <button class="icon-btn accent" id="openInsightsBtn" type="button" title="统计与回顾" aria-label="统计与回顾">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 3v18h18"></path>
+                    <path d="m7 14 4-4 3 3 5-6"></path>
+                  </svg>
+                </button>
+                <button class="icon-btn" id="openSyncBtn" type="button" title="数据与同步" aria-label="数据与同步">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+                  </svg>
+                </button>
+                <button class="icon-btn" id="innerThemeBtn" type="button" title="切换外观" aria-label="切换浅色深色外观"></button>
+              </div>
+            </div>
+
+            <!-- Subtle Sync Banner when using sample data -->
+            <button class="sync-hint-pill" id="sampleHintBtn" type="button" style="display:none;">
+              <span>示例数据预览中 · 点此导入 <strong>calendar_events_tagged</strong></span>
+              <span aria-hidden="true">›</span>
+            </button>
+
+            <!-- Stats Pills -->
+            <div class="stats-strip" id="statsStrip"></div>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="filter-bar" id="filterBar" role="tablist" aria-label="快捷筛选"></div>
+
+          <!-- Paginated Date-grouped Entry Feed -->
+          <div id="feedContainer"></div>
+
+          <!-- Infinite Scroll Sentinel -->
+          <div class="scroll-sentinel" id="feedSentinel"></div>
+        </div>
+
+        <!-- Bottom Floating + Compose Button -->
+        <div class="fab-dock">
+          <button class="fab-plus" id="fabComposeBtn" type="button" aria-label="新建日记或查看写作灵感">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <path d="M12 5v14"></path>
+              <path d="M5 12h14"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Shared Backdrop -->
+        <div class="sheet-backdrop" id="backdrop"></div>
+
+        <!-- 2. Suggestions Sheet -->
+        <section class="sheet" id="suggestionsSheet" aria-label="写作灵感与推荐">
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <h2 class="sheet-title">写作灵感</h2>
+            <button class="icon-btn" data-close-sheets="true" type="button" aria-label="关闭">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+                <path d="M18 6 6 18M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+          <div class="segmented" role="tablist">
+            <button class="seg-btn active" id="suggTabRec" type="button">推荐</button>
+            <button class="seg-btn" id="suggTabRecent" type="button">近期</button>
+          </div>
+          <div class="sheet-body" id="suggestionsBody"></div>
+        </section>
+
+        <!-- 3. Entry Editor Sheet -->
+        <section class="sheet full" id="editorSheet" aria-label="日记编辑器">
+          <div class="sheet-handle"></div>
+          <div class="editor-nav">
+            <button class="editor-cancel" id="editorCancelBtn" type="button">取消</button>
+            <button class="editor-date-btn" id="editorDateBtn" type="button">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <rect x="3" y="4" width="18" height="18" rx="3"></rect>
+                <path d="M16 2v4M8 2v4M3 10h18"></path>
+              </svg>
+              <span id="editorDateLabel">2026年12月24日</span>
+            </button>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button class="editor-cancel" id="editorDraftBtn" type="button" style="font-size:12.5px;">存草稿</button>
+              <button class="editor-save-btn" id="editorSaveBtn" type="button">完成</button>
+            </div>
+          </div>
+
+          <div class="editor-body">
+            <div id="editorPromptBanner"></div>
+            <input class="editor-title-input" id="editorTitle" type="text" placeholder="给这一刻起个标题..." maxlength="100" />
+            <textarea class="editor-textarea" id="editorText" placeholder="写下今天发生的小事、感受或值得记住的瞬间..."></textarea>
+            <div class="photo-strip" id="editorPhotoStrip"></div>
+            <div class="editor-meta-chips" id="editorMetaChips"></div>
+            <div class="editor-word-count" id="editorWordCount">0 字</div>
+          </div>
+
+          <div id="editorDrawerHost"></div>
+
+          <div class="editor-toolbar" role="toolbar" aria-label="附件工具栏">
+            <button class="tool-btn" data-tool="prompt" type="button" title="灵感提示" aria-label="灵感提示">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/>
+                <path d="M19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8Z"/>
+              </svg>
+            </button>
+            <button class="tool-btn" data-tool="photos" type="button" title="添加照片" aria-label="添加照片">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="16" rx="3"/>
+                <circle cx="9" cy="10" r="1.6"/>
+                <path d="m21 15-5-5L5 20"/>
+              </svg>
+            </button>
+            <button class="tool-btn" data-tool="tags" type="button" title="编辑层级标签" aria-label="编辑层级标签">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/>
+                <circle cx="7" cy="7" r="1.5"/>
+              </svg>
+            </button>
+            <button class="tool-btn" data-tool="audio" type="button" title="语音备忘录" aria-label="语音备忘录">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="3" width="6" height="11" rx="3"/>
+                <path d="M5 10a7 7 0 0 0 14 0"/>
+                <path d="M12 17v4M8 21h8"/>
+              </svg>
+            </button>
+            <button class="tool-btn" data-tool="location" type="button" title="位置标记" aria-label="位置标记">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 10c0 6-8 11-8 11s-8-5-8-11a8 8 0 0 1 16 0Z"/>
+                <circle cx="12" cy="10" r="2.6"/>
+              </svg>
+            </button>
+            <button class="tool-btn" data-tool="mood" type="button" title="心情与状态" aria-label="心情与状态">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2"/>
+                <path d="M9 10h.01M15 10h.01"/>
+              </svg>
+            </button>
+            <button class="tool-btn" data-tool="format" type="button" title="排版格式" aria-label="排版格式">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M4 7h16M4 12h10M4 17h13"/>
+              </svg>
+            </button>
+          </div>
+        </section>
+
+        <!-- 4. Entry Detail View -->
+        <article class="detail-view" id="detailView" aria-label="日记详情">
+          <div class="detail-topbar">
+            <button class="icon-btn" id="detailBackBtn" type="button" aria-label="返回">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m15 18-6-6 6-6"/>
+              </svg>
+            </button>
+            <button class="icon-btn" id="detailBookmarkTopBtn" type="button" aria-label="收藏">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/>
+              </svg>
+            </button>
+          </div>
+          <div class="detail-scroll" id="detailScroll"></div>
+          <div class="detail-bottombar">
+            <button class="detail-act" id="detailEditBtn" type="button">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"/>
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+              </svg>
+              <span>编辑</span>
+            </button>
+            <button class="detail-act" id="detailBookmarkBtn" type="button">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/>
+              </svg>
+              <span>收藏</span>
+            </button>
+            <button class="detail-act" id="detailShareBtn" type="button">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/>
+                <polyline points="16 6 12 2 8 6"/>
+                <line x1="12" y1="2" x2="12" y2="15"/>
+              </svg>
+              <span>分享</span>
+            </button>
+            <button class="detail-act danger" id="detailDeleteBtn" type="button">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>
+              </svg>
+              <span>删除</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- 5. Insights & Reflections Sheet -->
+        <section class="sheet full" id="insightsSheet" aria-label="统计与回顾">
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <h2 class="sheet-title">回顾</h2>
+            <button class="icon-btn" data-close-sheets="true" type="button" aria-label="关闭">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+                <path d="M18 6 6 18M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+          <div class="sheet-body" id="insightsBody"></div>
+        </section>
+
+        <!-- 6. Search & Hierarchical Tag Filter Sheet -->
+        <section class="sheet full" id="searchSheet" aria-label="搜索与层级标签筛选">
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <h2 class="sheet-title">搜索与标签</h2>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button class="text-btn" id="searchResetBtn" type="button" style="font-size:12px;color:var(--accent);font-weight:600;display:none;">重置</button>
+              <button class="icon-btn" data-close-sheets="true" type="button" aria-label="关闭">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+                  <path d="M18 6 6 18M6 6l12 12"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="search-input-wrap">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" stroke-width="2.2" stroke-linecap="round">
+              <circle cx="11" cy="11" r="7"/>
+              <path d="m20 20-3.5-3.5"/>
+            </svg>
+            <input class="search-input" id="searchInput" type="search" placeholder="搜索标题、正文、地点或大类/具体场景..." />
+            <button id="searchClearBtn" type="button" style="color:var(--text-tertiary);display:none;" aria-label="清除搜索">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+                <path d="M18 6 6 18M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+          <div class="search-tier-label">一级大类</div>
+          <div class="search-chips-row" id="searchGroupChips"></div>
+          <div id="searchSubTagsWrap" style="display:none;">
+            <div class="search-tier-label">具体场景（支持多选）</div>
+            <div class="search-chips-row" id="searchSubTagChips"></div>
+          </div>
+          <div class="search-chips-row" id="searchSourceChips" style="padding-top:2px;"></div>
+          <div class="sheet-body" id="searchResultsBody"></div>
+        </section>
+
+        <!-- 7. Data & Sync Settings Sheet -->
+        <section class="sheet full" id="syncSheet" aria-label="数据与同步设置">
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <h2 class="sheet-title">数据与同步</h2>
+            <button class="icon-btn" data-close-sheets="true" type="button" aria-label="关闭">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+                <path d="M18 6 6 18M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+          <div class="sheet-body" id="syncBody"></div>
+          <input type="file" id="jsonFileInput" accept=".json,application/json" multiple style="display:none;" />
+        </section>
+
+        <!-- In-page Confirmation Dialog -->
+        <div class="confirm-dialog" id="confirmDialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+          <h3 id="confirmTitle" style="margin:0 0 6px;font-family:var(--font-serif);font-size:18px;">确认操作</h3>
+          <p id="confirmDesc" style="margin:0;font-size:13px;color:var(--text-secondary);line-height:1.5;">此操作不可撤销。</p>
+          <div class="confirm-actions">
+            <button class="btn-secondary" id="confirmCancelBtn" type="button">取消</button>
+            <button class="btn-danger" id="confirmOkBtn" type="button">确认</button>
+          </div>
+        </div>
+
+        <div class="home-indicator" aria-hidden="true"></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
